@@ -1,0 +1,6 @@
+[submodule "snowboardkids-decomp"]
+	path = snowboardkids-decomp
+	url = git@github.com:cdlewis/snowboardkids-decomp.git
+[submodule "snowboardkids-recomp-syms"]
+	path = snowboardkids-recomp-syms
+	url = git@github.com:cdlewis/snowboardkids-recomp-syms.git

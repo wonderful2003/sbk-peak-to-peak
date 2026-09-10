@@ -1,0 +1,61 @@
+# Config file for an example Snowboard Kids: Recompiled mod.
+
+[manifest]
+
+# Unique ID of this mod. Pick something long enough that it will not collide with another mod.
+id = "snowboardkids_mod_template"
+
+version = "1.0.0"
+display_name = "Mod Example"
+
+description = """
+This example mod gives player one an umbrella and speed fan, then refills those items shortly after they are used.
+
+You can find a copy of this mod template at: github.com/cdlewis/snowboardkids-recomp-mod-template. More information on building your own mods is available in the repository's README."""
+
+short_description = "Keeps player one's items stocked."
+authors = [ "Your name here" ]
+
+# ID of the target recomp game.
+game_id = "snowboardkids"
+
+# Minimum version of Snowboard Kids: Recompiled that this mod can run on.
+minimum_recomp_version = "0.0.1"
+
+dependencies = []
+native_libraries = []
+
+[inputs]
+
+elf_path = "build/mod.elf"
+mod_filename = "snowboardkids_mod_template"
+func_reference_syms_file = "snowboardkids-recomp-syms/dump.toml"
+data_reference_syms_files = [ "snowboardkids-recomp-syms/data_dump.toml" ]
+additional_files = [ "thumb.png" ]
+
+[[manifest.config_options]]
+id = "enum_option"
+name = "Enum Option"
+description = "Test enum config option"
+type = "Enum"
+options = [ "First", "Second" ]
+default = "First"
+
+[[manifest.config_options]]
+id = "number_option"
+name = "Number Option"
+description = "Test number config option."
+type = "Number"
+min = 0
+max = 10
+step = 0.1
+precision = 1
+percent = false
+default = 1
+
+[[manifest.config_options]]
+id = "string_option"
+name = "String Option"
+description = "Test string config option."
+type = "String"
+default = "Lorem Ipsum"
