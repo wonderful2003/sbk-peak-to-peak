@@ -5,13 +5,13 @@
 # Unique ID of this mod.
 id = "snowboardkids_long_single_level"
 
-version = "0.1.0"
+version = "0.2.0"
 display_name = "One Long Level"
 
 description = """
 Work in progress: combines all nine race courses into one long level.
 
-Step 1: normal races no longer have a lift ride, except in Ninja Land. Reaching the lift puts you straight back at the top of the course."""
+Normal races no longer have a lift ride, except in Ninja Land. Reaching the lift puts you straight back at the top of the course. All nine courses are now loaded at once, ready to be joined together."""
 
 short_description = "All race courses as one long level (work in progress)."
 authors = [ "wonderful2003" ]

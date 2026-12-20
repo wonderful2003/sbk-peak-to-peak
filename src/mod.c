@@ -1,5 +1,6 @@
 #include "modding.h"
 
+#include "courses.h"
 #include "game/engine/callback_task_scheduler.h"
 #include "game/math/fixed_point_math.h"
 #include "game/math/spatial_math.h"
@@ -13,12 +14,9 @@
 /* Set by tryStartRacePlayerCourseObjectMode. Other players must wait while it is set. */
 #define PLAYER_FLAG_OCCUPYING_LIFT 0x20
 
-extern u8 gTrainingCourseLesson;
-
 /* Only normal races change. Training, demos, skill games and time attack keep their lifts. */
 static s32 is_lift_removed(void) {
-    return gRaceSplitscreenMode == 0 && gTrainingCourseLesson == 0 && gRaceDemoPlaybackEnabled == 0 &&
-           gRaceCourseIndex.signedValue != RACE_COURSE_NINJA_LAND;
+    return courses_are_active() && gRaceCourseIndex.signedValue != RACE_COURSE_NINJA_LAND;
 }
 
 /*
