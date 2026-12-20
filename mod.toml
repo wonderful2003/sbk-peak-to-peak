@@ -1,20 +1,20 @@
-# Config file for an example Snowboard Kids: Recompiled mod.
+# Config file for the "All Levels, One Long Level" Snowboard Kids: Recompiled mod.
 
 [manifest]
 
-# Unique ID of this mod. Pick something long enough that it will not collide with another mod.
-id = "snowboardkids_mod_template"
+# Unique ID of this mod.
+id = "snowboardkids_long_single_level"
 
-version = "1.0.0"
-display_name = "Mod Example"
+version = "0.1.0"
+display_name = "One Long Level"
 
 description = """
-This example mod gives player one an umbrella and speed fan, then refills those items shortly after they are used.
+Work in progress: combines all nine race courses into one long level.
 
-You can find a copy of this mod template at: github.com/cdlewis/snowboardkids-recomp-mod-template. More information on building your own mods is available in the repository's README."""
+Step 1: normal races no longer have a lift ride, except in Ninja Land. Reaching the lift puts you straight back at the top of the course."""
 
-short_description = "Keeps player one's items stocked."
-authors = [ "Your name here" ]
+short_description = "All race courses as one long level (work in progress)."
+authors = [ "wonderful2003" ]
 
 # ID of the target recomp game.
 game_id = "snowboardkids"
@@ -28,34 +28,7 @@ native_libraries = []
 [inputs]
 
 elf_path = "build/mod.elf"
-mod_filename = "snowboardkids_mod_template"
+mod_filename = "snowboardkids_long_single_level"
 func_reference_syms_file = "snowboardkids-recomp-syms/dump.toml"
 data_reference_syms_files = [ "snowboardkids-recomp-syms/data_dump.toml" ]
 additional_files = [ "thumb.png" ]
-
-[[manifest.config_options]]
-id = "enum_option"
-name = "Enum Option"
-description = "Test enum config option"
-type = "Enum"
-options = [ "First", "Second" ]
-default = "First"
-
-[[manifest.config_options]]
-id = "number_option"
-name = "Number Option"
-description = "Test number config option."
-type = "Number"
-min = 0
-max = 10
-step = 0.1
-precision = 1
-percent = false
-default = 1
-
-[[manifest.config_options]]
-id = "string_option"
-name = "String Option"
-description = "Test string config option."
-type = "String"
-default = "Lorem Ipsum"
