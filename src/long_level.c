@@ -10,6 +10,7 @@
 
 #include "course_banner.h"
 #include "course_music.h"
+#include "course_setup.h"
 #include "courses.h"
 #include "scenery_memory.h"
 
@@ -27,8 +28,6 @@
 #include "game/race/race_state.h"
 #include "game/race/scene/race_scene_setup.h"
 
-#define LEVEL_LENGTH 9
-#define LAST_STAGE (LEVEL_LENGTH - 1)
 #define NO_COURSE -1
 
 /* Entry in gRacePlayerMode07StateHandlers: updateRacePlayerMode07SpiralExit. */
@@ -93,15 +92,11 @@ typedef struct {
     s16 start;
 } Fog;
 
-static const u8 course_order[LEVEL_LENGTH] = {
-    RACE_COURSE_ROOKIE_MOUNTAIN, RACE_COURSE_BIG_SNOWMAN,      RACE_COURSE_SUNSET_ROCK,
-    RACE_COURSE_NIGHT_HIGHWAY,   RACE_COURSE_GRASS_VALLEY,     RACE_COURSE_DIZZY_LAND,
-    RACE_COURSE_QUICKSAND_VALLEY, RACE_COURSE_SILVER_MOUNTAIN, RACE_COURSE_NINJA_LAND,
-};
+/* The courses in the level, in order. */
+static u8 course_order[RACE_COURSE_COUNT];
+static s32 level_length;
 
-/* The level starts on the course picked in the menu. Records are saved for that course. */
 static s32 first_course;
-static s32 first_course_position;
 
 /* How many courses each racer has completed this lap. */
 static s32 player_stage[RACE_PLAYER_COUNT];
@@ -132,7 +127,7 @@ static s32 progress_player;
 static s32* progress_result;
 
 static s32 course_at_stage(s32 stage) {
-    return course_order[(first_course_position + stage) % LEVEL_LENGTH];
+    return course_order[stage % level_length];
 }
 
 static s32 player_course(s32 player_index) {
@@ -142,12 +137,11 @@ static s32 player_course(s32 player_index) {
 void long_level_start(void) {
     s32 i;
 
-    first_course = gRaceCourseIndex.signedValue;
-    for (i = 0; i < LEVEL_LENGTH; i++) {
-        if (course_order[i] == first_course) {
-            first_course_position = i;
-        }
+    level_length = course_setup_length();
+    for (i = 0; i < level_length; i++) {
+        course_order[i] = course_setup_course(i);
     }
+    first_course = course_order[0];
     for (i = 0; i < RACE_PLAYER_COUNT; i++) {
         player_stage[i] = 0;
     }
@@ -167,7 +161,7 @@ void long_level_start(void) {
     updating_rankings = FALSE;
     course_music_start(first_course);
 
-    /* A lap is now nine courses, so race one lap unless the players chose a number themselves. */
+    /* A lap is now every course, so race one lap unless the players chose a number themselves. */
     if (gPlayerCount == 1 || gRaceRecordSettingsEnabled == 0) {
         gRaceLapCount = 1;
     }
@@ -250,7 +244,7 @@ RECOMP_HOOK("dispatchRacePlayerMode07CourseObject") void before_lift_update(Race
     if (!courses_are_active() || player->updateState != LIFT_STATE_EXIT_AT_TOP || player->updateTimer != 0) {
         return;
     }
-    stage = (player_stage[player->playerIndex] + 1) % LEVEL_LENGTH;
+    stage = (player_stage[player->playerIndex] + 1) % level_length;
     player_stage[player->playerIndex] = stage;
     context_courses[context_depth - 1] = player_course(player->playerIndex);
     apply_context();
@@ -284,7 +278,7 @@ RECOMP_PATCH void updateRacePlayerFinalLapStatus(RacePlayer* player) {
         player->coursePathIndex != gRaceCourseStartEntries[gRaceCourseIndex.signedValue].pathIndex) {
         return;
     }
-    if (courses_are_active() && player_stage[player->playerIndex] != LAST_STAGE) {
+    if (courses_are_active() && player_stage[player->playerIndex] != level_length - 1) {
         return;
     }
     player->stateFlags |= PLAYER_FLAG_FINISHED;
@@ -385,7 +379,7 @@ static s32 get_meter_progress(s32 player_index, s32 progress, s32 length) {
     const RacePlayer* player = &gRacePlayers[player_index];
 
     if (gPlayerCount == 1) {
-        s32 lead = (player->lapDigit - gRacePlayers[0].lapDigit) * LEVEL_LENGTH + player_stage[player_index] -
+        s32 lead = (player->lapDigit - gRacePlayers[0].lapDigit) * level_length + player_stage[player_index] -
                    player_stage[0];
 
         if (lead != 0) {
@@ -756,7 +750,7 @@ RECOMP_PATCH void runRenderCallbacks(RenderCallbackNode** queue) {
             matrices_dirty = gRenderMatricesDirty;
             gRenderMatricesDirty = is_first_view_of_course(view, course);
             lap_count = gRaceLapCount;
-            if (player_stage[view] != LAST_STAGE) {
+            if (player_stage[view] != level_length - 1) {
                 /* Otherwise the sign at the end of every course would say it is the finish. */
                 gRaceLapCount++;
             }

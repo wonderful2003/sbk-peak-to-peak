@@ -36,13 +36,17 @@ Output: `build/snowboardkids_long_single_level.nrm`. `RecompModTool` is in the r
   letters are cut from the game's own labels. Tested in-game.
 - **Course names.** The name banner from the start of a race also appears when a player arrives on a new course, in their own
   view (`src/course_banner.c`). Tested in-game.
+- **Step 7b: choose the courses.** Opening Peak to Peak lets player 1 switch courses on or off and swap them around in the
+  picture (`src/course_setup.c`). The choice lasts until the game is closed. Tested in-game.
+- The name banner sits lower, just under the item boxes. Tested in-game.
 
 ## Next
 
 Each step is built and tested in-game before the next one.
 
-- **Step 7b:** choose which courses Peak to Peak contains and in what order.
 - **Step 6:** keep Peak to Peak results out of the normal course records.
+- **Step 7c:** remember the chosen courses in the save file. `GameSaveData.reserved` has 8 unused bytes that the game
+  already saves.
 - Rename the mod to Peak to Peak, then do a full run of all nine courses.
 
 ## Design
@@ -61,12 +65,12 @@ Each step is built and tested in-game before the next one.
 - **Scenery:** the game's own setup function is run again for each course in use. Its position buffers come from mod
   memory (`src/scenery_memory.c`). The game allows 100 objects and 76 particles, so the two share unused slots.
 - **Course select entry:** the screen keeps a list of course ids, with room for one more. Peak to Peak is added as id 20,
-  which is swapped for Rookie Mt. plus a "Peak to Peak is on" flag before the race loads.
+  which is swapped for the first chosen course plus a "Peak to Peak is on" flag before the race loads.
 - **Same racers throughout:** racers are moved between courses, never recreated, so items, coins and score carry over.
 
 Course order (ids): Rookie Mt. 9, Big Snowman 0, Sunset Rock 1, Night Highway 2, Grass Valley 3, Dizzy Land 4,
 Quicksand Valley 5, Silver Mt. 6, Ninja Land 8, then back to the start. Id 7 (Animal Land) is the trick course and is
-not used. Peak to Peak starts on Rookie Mt.
+not used. This is the order until the player changes it.
 
 ## Known bugs and limits
 
@@ -106,3 +110,4 @@ not used. Peak to Peak starts on Rookie Mt.
 | `drawCharacterSelectCourseStatsBadge` | patch | Draws a course's length and difficulty |
 | `drawCharacterSelectCoursePlayerStatsPanel` | patch | Draws the prizes, or each player's wins |
 | `drawCharacterSelectCourseNamePopup` | patch | Draws the text about a course |
+| `updateCharacterSelectCourseSubmenu` | hook (before) | Handles the A and B buttons while a course is open |

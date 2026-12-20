@@ -24,14 +24,21 @@ extern RenderCallbackNode* gRaceOverlayRenderCallbackList;
 extern u8 gCurrentViewportIndex;
 void drawCourseRecordBanner(MenuScreenEffectActor* banner);
 
+/*
+ * How far above the middle of the view to draw it. The game uses the middle, where the racer is. Any
+ * higher than this would cover the item boxes, which are in a different place for each number of players.
+ */
+static s32 get_height(void) {
+    return gPlayerCount == 1 ? 40 : gPlayerCount == 2 ? 0 : 15;
+}
+
 static void draw_banner(MenuScreenEffectActor* banner) {
     s16 center_y = gMenuViewportCenterY;
 
     if (banner->index != gCurrentViewportIndex) {
         return;
     }
-    /* The game draws it in the middle of the view. Move it up, so it does not cover the racer. */
-    gMenuViewportCenterY -= gMenuViewportHeight / 4;
+    gMenuViewportCenterY -= get_height();
     drawCourseRecordBanner(banner);
     gMenuViewportCenterY = center_y;
 }
