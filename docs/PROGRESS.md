@@ -1,4 +1,6 @@
-# One Long Level: progress
+# Progress
+
+The mod will be called **Peak to Peak**. Rename it at the end (title, id, file name, course select entry).
 
 Goal: all nine race courses played back to back as one lap.
 
@@ -25,12 +27,13 @@ Output: `build/snowboardkids_long_single_level.nrm`. `RecompModTool` is in the r
   the race finishes at the bottom of the last one. Race positions and the progress meter cover the whole lap. Tested in-game.
 - **Step 4: scenery on every course.** Signs, item boxes, coins, hazards, moving textures and lift gates appear when the
   first racer reaches a course and are removed when the last one leaves. Coming back to a course resets its coins. Tested in-game.
+- **Step 5: fog, music and view distance.** Each view uses the fog and view distance of the course it shows. The music
+  follows player 1. It fades out during the lift ride and fades in on the next course (`src/course_music.c`). Tested in-game.
 
 ## Next
 
 Each step is built and tested in-game before the next one.
 
-5. Per-course extras: fog colour, music, Silver Mountain's shorter view distance.
 6. Decide how records are saved, and whether the level should always start on Rookie Mt.
 7. Course select: add the long level as its own entry on the selection screen, and let the player choose which courses
    it contains and in what order. Use only art the game already has. Normal courses go back to normal when picked.
@@ -60,7 +63,7 @@ not used. The level starts on the course picked in the menu.
 
 - US version only: the course locations are for the US ROM.
 - Scenery that reacts to the lap number (the aircraft on Grass Valley and Silver Mountain) only does its first-lap part.
-- Fog colour and music stay those of the first course (step 5).
+- In split screen the music follows player 1 only.
 - Records and prizes are saved for the first course, with the time for the whole level (step 6).
 - An item effect still running when its owner changes course can disappear from view early.
 - Sounds from other courses may be heard, because sound only looks at distance.
@@ -79,7 +82,8 @@ not used. The level starts on the course picked in the menu.
 | `resolveRacePlayerBodyCollisions` | patch | Pushes touching racers apart |
 | `updateRacePlayerRankings`, `getRacePlayerRankingProgress` | hooks (before and after) | Work out race positions |
 | `allocRelocatableHeapBlock` | patch | Reserves a block of the game's memory |
-| `updateRaceCameras` | patch | Moves each racer's camera |
+| `MusSetMasterVolume` | hook (after) | Sets the music and sound effect volume |
+| `updateRaceCameras` | patch | Moves each racer's camera. The mod also updates music and view distance here |
 | `createCallbackTask`, `createCallbackTaskPreservingArgs` | hook (before) | Create an object such as an item or lift chair |
 | `initRaceCourseSceneTasks` | hooks (before and after) | Creates a course's scenery. The mod also calls it for later courses |
 | `updateCallbackTasks`, `updateCallbackTasksWithMinPriority`, `updateRemainingCallbackTasks` | patch | Run every object each frame |

@@ -8,6 +8,7 @@
 
 #include "modding.h"
 
+#include "course_music.h"
 #include "courses.h"
 #include "scenery_memory.h"
 
@@ -31,6 +32,9 @@
 
 /* Entry in gRacePlayerMode07StateHandlers: updateRacePlayerMode07SpiralExit. */
 #define LIFT_STATE_EXIT_AT_TOP 7
+/* The state before it: updateRacePlayerMode07LaunchRampClimb. */
+#define LIFT_STATE_CLIMB 6
+#define PLAYER_MODE_LIFT 7
 
 #define TASK_COUNT 216
 /* HUD prompts such as "final lap". They belong to a view, not to a course. */
@@ -48,6 +52,15 @@
 
 /* Larger than any progress value within one course. */
 #define STAGE_PROGRESS 0x10000
+
+/*
+ * The game works this out from how far a view can see: about 46 on most courses, and 129 on Silver
+ * Mountain, where the view is shorter.
+ */
+#define SHORT_VIEW_PERSPECTIVE_NORM 100
+
+/* The distance where fog is complete, from appendFadeOverlayDisplayList. */
+#define FOG_END 1000
 
 /* The original limit in runRenderCallbacks. */
 #define DISPLAY_LIST_LIMIT 0x14181
@@ -72,6 +85,13 @@ extern u8 gFadeColorGreen;
 extern u8 gFadeColorBlue;
 extern s16 gFadeTimer;
 
+typedef struct {
+    u8 red;
+    u8 green;
+    u8 blue;
+    s16 start;
+} Fog;
+
 static const u8 course_order[LEVEL_LENGTH] = {
     RACE_COURSE_ROOKIE_MOUNTAIN, RACE_COURSE_BIG_SNOWMAN,      RACE_COURSE_SUNSET_ROCK,
     RACE_COURSE_NIGHT_HIGHWAY,   RACE_COURSE_GRASS_VALLEY,     RACE_COURSE_DIZZY_LAND,
@@ -93,6 +113,10 @@ static u8 task_is_scenery[TASK_COUNT];
 static u8 course_has_scenery[RACE_COURSE_COUNT];
 static u8 gate_requested[RACE_COURSE_COUNT];
 static s32 creating_scenery;
+
+/* The fog each course sets up along with its scenery. The game calls these the fade colour and timer. */
+static Fog course_fog[RACE_COURSE_COUNT];
+
 static s32 adding_scenery_mid_race;
 
 static s32 context_courses[MAX_CONTEXT_DEPTH];
@@ -140,6 +164,7 @@ void long_level_start(void) {
     context_depth = 0;
     arriving_player = NULL;
     updating_rankings = FALSE;
+    course_music_start(first_course);
 
     /* A lap is now nine courses, so race one lap unless the players chose a number themselves. */
     if (gPlayerCount == 1 || gRaceRecordSettingsEnabled == 0) {
@@ -371,7 +396,33 @@ RECOMP_HOOK_RETURN("getRacePlayerRankingProgress") void after_progress(void) {
     leave_course();
 }
 
-/* Cameras. */
+/* Music, view distance and cameras. */
+
+/* Follows player 1. Moves on early, during the climb, so the old music is gone by the top of the lift. */
+static void update_music(void) {
+    const RacePlayer* player = &gRacePlayers[0];
+    s32 stage = player_stage[0];
+
+    if (player->mode == PLAYER_MODE_LIFT && player->updateState == LIFT_STATE_CLIMB) {
+        stage++;
+    }
+    course_music_update(course_at_stage(stage));
+}
+
+/* Sets a view up again when its course needs a different view distance, using the game's own functions. */
+static void update_view_distance(s32 view, s32 course) {
+    ViewportState* state = &gViewportStates[view];
+    s32 is_short = state->perspectiveNorm > SHORT_VIEW_PERSPECTIVE_NORM;
+    s32 scale_x = state->viewport.vp.vscale[0] / 2;
+    s32 scale_y = state->viewport.vp.vscale[1] / 2;
+
+    if (state->screenBoundsValid == 0 || scale_y == 0 || is_short == (course == RACE_COURSE_SILVER_MOUNTAIN)) {
+        return;
+    }
+    (is_short ? configureViewport : configureRaceViewport)(
+        view, state->viewport.vp.vtrans[0] / 4, state->viewport.vp.vtrans[1] / 4, state->right - state->left,
+        state->bottom - state->top, scale_x, scale_y, (f32)scale_x / scale_y);
+}
 
 RECOMP_PATCH void updateRaceCameras(void) {
     s32 i;
@@ -380,10 +431,12 @@ RECOMP_PATCH void updateRaceCameras(void) {
         D_801124A0 = &gRaceCameras[i];
         if (courses_are_active()) {
             courses_set_current(player_course(i));
+            update_view_distance(i, player_course(i));
         }
         D_801124A0->update();
     }
     if (courses_are_active()) {
+        update_music();
         courses_set_current(first_course);
     }
 }
@@ -440,6 +493,12 @@ void before_create_task_preserving_args(CallbackTaskCallback callback, s32 type,
 
 /* Scenery: signs, item boxes, coins, hazards and lift gates. */
 
+static Fog get_fog(void) {
+    Fog fog = { gFadeColorRed, gFadeColorGreen, gFadeColorBlue, gFadeTimer };
+
+    return fog;
+}
+
 static void begin_scenery(s32 course) {
     enter_course(course);
     creating_scenery = TRUE;
@@ -451,6 +510,7 @@ static void end_scenery(void) {
 
     creating_scenery = FALSE;
     course_has_scenery[course] = TRUE;
+    course_fog[course] = get_fog();
     gate_requested[course] = FALSE;
 
     /* Two of the tasks, which draw the track and the items, serve every course. Keep only one of each. */
@@ -485,10 +545,7 @@ RECOMP_HOOK_RETURN("initRaceCourseSceneTasks") void after_create_scene(void) {
 }
 
 static void add_scenery(s32 course) {
-    u8 red = gFadeColorRed;
-    u8 green = gFadeColorGreen;
-    u8 blue = gFadeColorBlue;
-    s16 timer = gFadeTimer;
+    Fog fog = get_fog();
 
     adding_scenery_mid_race = TRUE;
     begin_scenery(course);
@@ -496,11 +553,11 @@ static void add_scenery(s32 course) {
     end_scenery();
     adding_scenery_mid_race = FALSE;
 
-    /* The setup also changes the fog, which every view shares. */
-    gFadeColorRed = red;
-    gFadeColorGreen = green;
-    gFadeColorBlue = blue;
-    gFadeTimer = timer;
+    /* Put back the first course's fog. Each view sets its own when it is drawn. */
+    gFadeColorRed = fog.red;
+    gFadeColorGreen = fog.green;
+    gFadeColorBlue = fog.blue;
+    gFadeTimer = fog.start;
 }
 
 static void remove_scenery(s32 course) {
@@ -637,6 +694,16 @@ static s32 has_display_list_space(void) {
     return (u32)gRegionAllocPtr - (u32)gCurrentFrameRenderData - sizeof(FrameRenderData) < DISPLAY_LIST_LIMIT;
 }
 
+static void draw_fog(s32 course) {
+    const Fog* fog = &course_fog[course];
+
+    if (course_has_scenery[course]) {
+        gDPPipeSync(gRegionAllocPtr++);
+        gSPFogPosition(gRegionAllocPtr++, fog->start, FOG_END);
+        gDPSetFogColor(gRegionAllocPtr++, fog->red, fog->green, fog->blue, 255);
+    }
+}
+
 /* Draws a list of things in the current view. Things on other courses are skipped. */
 RECOMP_PATCH void runRenderCallbacks(RenderCallbackNode** queue) {
     RenderCallbackNode* node = *queue;
@@ -655,6 +722,9 @@ RECOMP_PATCH void runRenderCallbacks(RenderCallbackNode** queue) {
 
     view_course = player_course(view);
     courses_set_current(view_course);
+    if (node != NULL && has_display_list_space()) {
+        draw_fog(view_course);
+    }
     for (; node != NULL && has_display_list_space(); node = node->next) {
         s32 course = find_drawing_course(node);
 
