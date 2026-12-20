@@ -1,6 +1,4 @@
-# Progress
-
-The mod will be called **Peak to Peak**. Rename it at the end (title, id, file name, course select entry).
+# Peak to Peak: progress
 
 Goal: all nine race courses played back to back as one lap.
 
@@ -14,7 +12,7 @@ make
 RecompModTool mod.toml build
 ```
 
-Output: `build/snowboardkids_long_single_level.nrm`. `RecompModTool` is in the recomp's `tools` folder, not in this repo.
+Output: `build/snowboardkids_peak_to_peak.nrm`. `RecompModTool` is in the recomp's `tools` folder, not in this repo.
 
 ## Done
 
@@ -41,14 +39,12 @@ Output: `build/snowboardkids_long_single_level.nrm`. `RecompModTool` is in the r
 - The name banner sits lower, just under the item boxes. Tested in-game.
 - **Step 6: results.** Peak to Peak no longer changes a course's records, cups or unlocks (`src/race_results.c`). The prize is
   the total for the chosen courses, up to 30,000. The prize record shown is the best since the game was opened. Tested in-game.
+- **Version 1.0.0: renamed to Peak to Peak.** The full run of all nine courses, finishing at Ninja Land, was tested in-game.
 
 ## Next
 
-Each step is built and tested in-game before the next one.
-
-- **Step 7c:** remember the chosen courses and the prize record in the save file. `GameSaveData.reserved` has 8
-  unused bytes that the game already saves.
-- Rename the mod to Peak to Peak, then do a full run of all nine courses.
+- **Optional, step 7c:** remember the chosen courses and the prize record in the save file. `GameSaveData.reserved` has 8
+  unused bytes that the game already saves. This changes save data, so ask first.
 
 ## Design
 

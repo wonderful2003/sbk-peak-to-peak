@@ -176,12 +176,12 @@ static s32 load_all_courses(void) {
     load_attempted = TRUE;
     for (i = 0; i < RACE_COURSE_COUNT; i++) {
         if (i != RACE_COURSE_ANIMAL_LAND && !load_course(i)) {
-            recomp_printf("[One Long Level] course %d failed to load\n", i);
+            recomp_printf("[Peak to Peak] course %d failed to load\n", i);
             return FALSE;
         }
     }
     load_succeeded = TRUE;
-    recomp_printf("[One Long Level] all courses loaded\n");
+    recomp_printf("[Peak to Peak] all courses loaded\n");
     return TRUE;
 }
 

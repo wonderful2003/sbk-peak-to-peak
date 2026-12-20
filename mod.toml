@@ -1,19 +1,19 @@
-# Config file for the "All Levels, One Long Level" Snowboard Kids: Recompiled mod.
+# Config file for the "Peak to Peak" Snowboard Kids: Recompiled mod.
 
 [manifest]
 
 # Unique ID of this mod.
-id = "snowboardkids_long_single_level"
+id = "snowboardkids_peak_to_peak"
 
-version = "0.8.0"
-display_name = "One Long Level"
+version = "1.0.0"
+display_name = "Peak to Peak"
 
 description = """
-Work in progress: combines all nine race courses into one long level.
+Race all nine courses back to back as one long level.
 
 Pick Peak to Peak on the course select screen, then choose which courses it has and in what order. The lift at the bottom of each course takes you to the top of the next one, and a lap is every course you chose. The normal courses are unchanged."""
 
-short_description = "All race courses as one long level (work in progress)."
+short_description = "Race all nine courses back to back as one long level."
 authors = [ "wonderful2003" ]
 
 # ID of the target recomp game.
@@ -28,7 +28,7 @@ native_libraries = []
 [inputs]
 
 elf_path = "build/mod.elf"
-mod_filename = "snowboardkids_long_single_level"
+mod_filename = "snowboardkids_peak_to_peak"
 func_reference_syms_file = "snowboardkids-recomp-syms/dump.toml"
 data_reference_syms_files = [ "snowboardkids-recomp-syms/data_dump.toml" ]
 additional_files = [ "thumb.png" ]

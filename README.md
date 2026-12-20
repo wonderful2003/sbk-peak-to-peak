@@ -1,20 +1,21 @@
-# Snowboard Kids: Recompiled Mod Template
+# Peak to Peak
 
-This is a Snowboard Kids: Recompiled test mod. It has a basic build system, modding headers, sample code, and a
-`mod.toml` config for building an `.nrm` mod package.
+A mod for Snowboard Kids: Recompiled that joins all nine race courses into one long level.
 
-The sample mod patches the race item flow so player one starts with an umbrella and speed fan, then refills those
-items shortly after they are used. The umbrella occupies the red weapon slot and has three shots; the fan occupies
-the blue item slot.
+- Pick **Peak to Peak** on the course select screen in Battle Race.
+- Choose its courses on the picture: stick to move, Z to switch a course on or off, R to grab a course and move it.
+- The lift at the bottom of each course takes you to the top of the next one. The race ends at the bottom of the last.
+- The normal courses, and their records, are unchanged.
 
-## Writing mods
+It needs the US version of the game. The choice of courses resets when the game is closed.
 
-See [the N64: Recompiled modding documentation](https://hackmd.io/fMDiGEJ9TBSjomuZZOgzNg) for an explanation of the
-modding framework, including how to write function patches and perform interop between different mods.
+To install, copy the `.nrm` file into the `mods` folder of Snowboard Kids: Recompiled.
+
+How it works, and the game functions it changes, are in [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Tools
 
-You'll need to install `clang` and `make` to build this template.
+You'll need to install `clang` and `make` to build this mod.
 
 - On Windows, installing both with [Chocolatey](https://chocolatey.org/) is recommended. The packages are `llvm` and
   `make`. LLVM 19.1.0 does not support this MIPS target correctly, so install 18.1.8 instead.
@@ -46,7 +47,7 @@ Package it by passing `mod.toml` and the build directory to `RecompModTool`:
 RecompModTool mod.toml build
 ```
 
-This produces `build/snowboardkids_mod_template.nrm`. On macOS, the Makefile automatically prefers Homebrew LLVM
+This produces `build/snowboardkids_peak_to_peak.nrm`. On macOS, the Makefile automatically prefers Homebrew LLVM
 when it is installed; you can also override the toolchain explicitly with `CC` and `LD`.
 
 ## Updating Snowboard Kids symbols
@@ -64,5 +65,5 @@ To update the target:
 
 ## Acknowledgements
 
-This template was adapted from the Snowboard Kids 2: Recompiled mod template and sonicdcer's N64 recomp mod template
+Built from [snowboardkids-recomp-mod-template](https://github.com/cdlewis/snowboardkids-recomp-mod-template), which was adapted from the Snowboard Kids 2: Recompiled mod template and sonicdcer's N64 recomp mod template
 work.
