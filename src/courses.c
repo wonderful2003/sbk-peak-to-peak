@@ -6,6 +6,7 @@
  */
 #include "courses.h"
 
+#include "long_level.h"
 #include "modding.h"
 #include "recomputils.h"
 
@@ -75,6 +76,12 @@ static s32 active;
 
 s32 courses_are_active(void) {
     return active;
+}
+
+void courses_set_current(s32 course_id) {
+    gRaceCourseIndex.signedValue = course_id;
+    /* Points the game at this course's surface tables. */
+    initRaceCourseSurfaceData();
 }
 
 static s32 is_normal_race(void) {
@@ -185,8 +192,8 @@ RECOMP_HOOK("loadRaceCourseAssets") void before_load_race_course(void) {
 RECOMP_HOOK_RETURN("loadRaceCourseAssets") void after_load_race_course(void) {
     active = is_normal_race() && load_all_courses();
     if (active) {
-        /* Finds the surface tables again, this time in our copy. */
-        initRaceCourseSurfaceData();
+        courses_set_current(gRaceCourseIndex.signedValue);
+        long_level_start();
     }
 }
 
