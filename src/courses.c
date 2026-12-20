@@ -9,6 +9,7 @@
 #include "long_level.h"
 #include "modding.h"
 #include "recomputils.h"
+#include "scenery_memory.h"
 
 #include "game/engine/asset_manager.h"
 #include "game/engine/relocatable_heap.h"
@@ -204,6 +205,11 @@ RECOMP_HOOK("releaseMenuAssetHandles") void before_release_assets(void) {
 
 /* Returns where a block of loaded data is. The last line is all the original does. */
 RECOMP_PATCH void* getRelocatableHeapBlockBase(s32 handle) {
+    void* scenery = scenery_memory_find(handle);
+
+    if (scenery != NULL) {
+        return scenery;
+    }
     if (active && handle >= 0) {
         Course* course = &courses[gRaceCourseIndex.signedValue];
 

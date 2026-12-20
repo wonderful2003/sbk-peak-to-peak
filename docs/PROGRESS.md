@@ -23,13 +23,13 @@ Output: `build/snowboardkids_long_single_level.nrm`. `RecompModTool` is in the r
 - **Step 3: the lift goes to the next course.** Every racer has their own current course. Racers, items and cameras use
   the right course, and racers on different courses cannot see, hit or block each other. A lap is all nine courses, and
   the race finishes at the bottom of the last one. Race positions and the progress meter cover the whole lap. Tested in-game.
+- **Step 4: scenery on every course.** Signs, item boxes, coins, hazards, moving textures and lift gates appear when the
+  first racer reaches a course and are removed when the last one leaves. Coming back to a course resets its coins. Tested in-game.
 
 ## Next
 
 Each step is built and tested in-game before the next one.
 
-4. Scenery, item boxes, coins and hazards for every course, not just the first. The game allows 100 tasks of the type
-   these use, which is too few for nine courses at once, so create them only for courses in use.
 5. Per-course extras: fog colour, music, Silver Mountain's shorter view distance.
 6. Decide how records are saved, and whether the level should always start on Rookie Mt.
 7. Course select: add the long level as its own entry on the selection screen, and let the player choose which courses
@@ -48,6 +48,8 @@ Each step is built and tested in-game before the next one.
 - **Extra memory:** `src/courses.c`. Unpacked, the nine courses do not fit in the game's own 1.75 MB of race memory.
   `getRelocatableHeapBlockBase`, which game code uses to find loaded data, returns our copies instead. The renderer
   must be told to read that memory (`gEXSetRDRAMExtended`).
+- **Scenery:** the game's own setup function is run again for each course in use. Its position buffers come from mod
+  memory (`src/scenery_memory.c`). The game allows 100 objects and 76 particles, so the two share unused slots.
 - **Same racers throughout:** racers are moved between courses, never recreated, so items, coins and score carry over.
 
 Course order (ids): Rookie Mt. 9, Big Snowman 0, Sunset Rock 1, Night Highway 2, Grass Valley 3, Dizzy Land 4,
@@ -57,7 +59,7 @@ not used. The level starts on the course picked in the menu.
 ## Known bugs and limits
 
 - US version only: the course locations are for the US ROM.
-- Only the first course has signs, item boxes, coins, hazards, moving water or roads, and a lift gate (step 4).
+- Scenery that reacts to the lap number (the aircraft on Grass Valley and Silver Mountain) only does its first-lap part.
 - Fog colour and music stay those of the first course (step 5).
 - Records and prizes are saved for the first course, with the time for the whole level (step 6).
 - An item effect still running when its owner changes course can disappear from view early.
@@ -76,8 +78,9 @@ not used. The level starts on the course picked in the menu.
 | `updateRacePlayerFinalLapStatus` | patch | Finishes the race for a racer |
 | `resolveRacePlayerBodyCollisions` | patch | Pushes touching racers apart |
 | `updateRacePlayerRankings`, `getRacePlayerRankingProgress` | hooks (before and after) | Work out race positions |
+| `allocRelocatableHeapBlock` | patch | Reserves a block of the game's memory |
 | `updateRaceCameras` | patch | Moves each racer's camera |
 | `createCallbackTask`, `createCallbackTaskPreservingArgs` | hook (before) | Create an object such as an item or lift chair |
-| `initRaceCourseSceneTasks` | hooks (before and after) | Creates the first course's scenery |
+| `initRaceCourseSceneTasks` | hooks (before and after) | Creates a course's scenery. The mod also calls it for later courses |
 | `updateCallbackTasks`, `updateCallbackTasksWithMinPriority`, `updateRemainingCallbackTasks` | patch | Run every object each frame |
 | `runRenderCallbacks` | patch | Draws a list of things in the current view |

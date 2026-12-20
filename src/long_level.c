@@ -9,6 +9,8 @@
 #include "modding.h"
 
 #include "courses.h"
+#include "scenery_memory.h"
+
 #include "game/engine/callback_task_scheduler.h"
 #include "game/engine/render_callback.h"
 #include "game/engine/system_render.h"
@@ -18,8 +20,10 @@
 #include "game/math/spatial_math.h"
 #include "game/race/camera/race_camera.h"
 #include "game/race/course/race_course_effects.h"
+#include "game/race/items/race_item_effects.h"
 #include "game/race/player/race_player_input.h"
 #include "game/race/race_state.h"
+#include "game/race/scene/race_scene_setup.h"
 
 #define LEVEL_LENGTH 9
 #define LAST_STAGE (LEVEL_LENGTH - 1)
@@ -31,6 +35,13 @@
 #define TASK_COUNT 216
 /* HUD prompts such as "final lap". They belong to a view, not to a course. */
 #define TASK_TYPE_PROMPT 6
+#define TASK_TYPE_OBJECT 0
+#define TASK_TYPE_PARTICLE 5
+/* Object slots that particles may not borrow, so there is room for items and the next course. */
+#define RESERVED_OBJECT_SLOTS 40
+
+/* Set in gMenuFlowState to open the lift gate. */
+#define FLOW_OPEN_GATE 4
 
 #define PLAYER_FLAG_FINISHED 0x40
 #define PLAYER_FLAG_INTANGIBLE 0x1000
@@ -46,6 +57,8 @@
 extern CallbackTask D_80112898[]; /* All tasks, in one array. */
 extern CallbackTask* gFreeCallbackTaskPool[];
 extern u16 gFreeCallbackTaskCount;
+extern u16 gFreeCallbackTaskType0Count;
+extern u16 gFreeCallbackTaskType5Count;
 extern CallbackTask* gCallbackTaskActiveListHead;
 extern CallbackTask* gCurrentCallbackTask;
 extern RaceCamera* D_801124A0; /* The camera being updated. */
@@ -53,6 +66,11 @@ extern Gfx* gRegionAllocPtr;
 extern u8 gCurrentViewportIndex;
 extern s8 gRacePlayerCount;
 extern s16 gRaceLapCount;
+extern s32 gMenuFlowState;
+extern u8 gFadeColorRed;
+extern u8 gFadeColorGreen;
+extern u8 gFadeColorBlue;
+extern s16 gFadeTimer;
 
 static const u8 course_order[LEVEL_LENGTH] = {
     RACE_COURSE_ROOKIE_MOUNTAIN, RACE_COURSE_BIG_SNOWMAN,      RACE_COURSE_SUNSET_ROCK,
@@ -69,6 +87,13 @@ static s32 player_stage[RACE_PLAYER_COUNT];
 
 /* The course each object was created on, or NO_COURSE for things like the HUD. */
 static s8 task_course[TASK_COUNT];
+
+/* Scenery is created when the first racer reaches a course, and removed when the last one leaves. */
+static u8 task_is_scenery[TASK_COUNT];
+static u8 course_has_scenery[RACE_COURSE_COUNT];
+static u8 gate_requested[RACE_COURSE_COUNT];
+static s32 creating_scenery;
+static s32 adding_scenery_mid_race;
 
 static s32 context_courses[MAX_CONTEXT_DEPTH];
 static s32 context_depth;
@@ -103,7 +128,15 @@ void long_level_start(void) {
     }
     for (i = 0; i < TASK_COUNT; i++) {
         task_course[i] = NO_COURSE;
+        task_is_scenery[i] = FALSE;
     }
+    for (i = 0; i < RACE_COURSE_COUNT; i++) {
+        course_has_scenery[i] = FALSE;
+        gate_requested[i] = FALSE;
+    }
+    creating_scenery = FALSE;
+    adding_scenery_mid_race = FALSE;
+    scenery_memory_reset();
     context_depth = 0;
     arriving_player = NULL;
     updating_rankings = FALSE;
@@ -208,6 +241,11 @@ RECOMP_HOOK_RETURN("dispatchRacePlayerMode07CourseObject") void after_lift_updat
     if (arriving_player != NULL) {
         arriving_player->lapDigit = arriving_player_lap;
         arriving_player = NULL;
+    }
+    /* The game has one gate signal. Keep it for the gate on this course. */
+    if (courses_are_active() && (gMenuFlowState & FLOW_OPEN_GATE)) {
+        gMenuFlowState &= ~FLOW_OPEN_GATE;
+        gate_requested[gRaceCourseIndex.signedValue] = TRUE;
     }
 }
 
@@ -358,41 +396,165 @@ static s32 find_task_index(void* address) {
     return offset < TASK_COUNT * sizeof(CallbackTask) ? (s32)(offset / sizeof(CallbackTask)) : -1;
 }
 
+/*
+ * The game allows 100 objects and 76 particles. Several courses can need more objects than that, so
+ * each kind may borrow unused slots from the other. The total stays the same.
+ */
+static void share_task_slots(s32 type) {
+    if (type == TASK_TYPE_OBJECT && gFreeCallbackTaskType0Count == 0 && gFreeCallbackTaskType5Count > 0) {
+        gFreeCallbackTaskType5Count--;
+        gFreeCallbackTaskType0Count++;
+    } else if (type == TASK_TYPE_PARTICLE && gFreeCallbackTaskType5Count == 0 &&
+               gFreeCallbackTaskType0Count > RESERVED_OBJECT_SLOTS) {
+        gFreeCallbackTaskType0Count--;
+        gFreeCallbackTaskType5Count++;
+    }
+}
+
 /* Both creation functions take the last free task, so it is known before they run. */
-static void remember_task_course(s32 type) {
+static void prepare_new_task(s32 type) {
     s32 index;
 
     if (!courses_are_active() || gFreeCallbackTaskCount == 0) {
         return;
     }
+    share_task_slots(type & 0xFF);
     index = find_task_index(gFreeCallbackTaskPool[gFreeCallbackTaskCount - 1]);
     if (index >= 0) {
         task_course[index] = (context_depth > 0 && (type & 0xFF) != TASK_TYPE_PROMPT)
                                  ? context_courses[context_depth - 1]
                                  : NO_COURSE;
+        /* Includes things made by scenery, such as thrown pickups. */
+        task_is_scenery[index] = creating_scenery && task_course[index] != NO_COURSE;
     }
 }
 
 RECOMP_HOOK("createCallbackTask") void before_create_task(CallbackTaskCallback callback, s32 type, s32 priority) {
-    remember_task_course(type);
+    prepare_new_task(type);
 }
 
 RECOMP_HOOK("createCallbackTaskPreservingArgs")
 void before_create_task_preserving_args(CallbackTaskCallback callback, s32 type, s32 priority) {
-    remember_task_course(type);
+    prepare_new_task(type);
 }
 
-/* The signs, item boxes and hazards set up at the start all belong to the first course. */
+/* Scenery: signs, item boxes, coins, hazards and lift gates. */
+
+static void begin_scenery(s32 course) {
+    enter_course(course);
+    creating_scenery = TRUE;
+}
+
+static void end_scenery(void) {
+    s32 course = context_courses[context_depth - 1];
+    s32 i;
+
+    creating_scenery = FALSE;
+    course_has_scenery[course] = TRUE;
+    gate_requested[course] = FALSE;
+
+    /* Two of the tasks, which draw the track and the items, serve every course. Keep only one of each. */
+    for (i = 0; i < TASK_COUNT; i++) {
+        CallbackTask* task = &D_80112898[i];
+
+        if (!task->header.isActive || !task_is_scenery[i] ||
+            (task->header.callback != (CallbackTaskCallback)initRaceCourseModelRenderTask &&
+             task->header.callback != (CallbackTaskCallback)initRaceItemTextureEffects)) {
+            continue;
+        }
+        task_is_scenery[i] = FALSE;
+        task_course[i] = NO_COURSE;
+        if (adding_scenery_mid_race) {
+            removeCallbackTask(task);
+        }
+    }
+    leave_course();
+}
+
+/* The game sets up the first course itself. */
 RECOMP_HOOK("initRaceCourseSceneTasks") void before_create_scene(void) {
-    if (courses_are_active()) {
-        enter_course(first_course);
+    if (courses_are_active() && !adding_scenery_mid_race) {
+        begin_scenery(first_course);
     }
 }
 
 RECOMP_HOOK_RETURN("initRaceCourseSceneTasks") void after_create_scene(void) {
-    if (courses_are_active()) {
-        leave_course();
+    if (courses_are_active() && !adding_scenery_mid_race) {
+        end_scenery();
     }
+}
+
+static void add_scenery(s32 course) {
+    u8 red = gFadeColorRed;
+    u8 green = gFadeColorGreen;
+    u8 blue = gFadeColorBlue;
+    s16 timer = gFadeTimer;
+
+    adding_scenery_mid_race = TRUE;
+    begin_scenery(course);
+    initRaceCourseSceneTasks();
+    end_scenery();
+    adding_scenery_mid_race = FALSE;
+
+    /* The setup also changes the fog, which every view shares. */
+    gFadeColorRed = red;
+    gFadeColorGreen = green;
+    gFadeColorBlue = blue;
+    gFadeTimer = timer;
+}
+
+static void remove_scenery(s32 course) {
+    s32 i;
+
+    for (i = 0; i < TASK_COUNT; i++) {
+        if (D_80112898[i].header.isActive && task_is_scenery[i] && task_course[i] == course) {
+            removeCallbackTask(&D_80112898[i]);
+        }
+    }
+    scenery_memory_release(course);
+    course_has_scenery[course] = FALSE;
+}
+
+static s32 is_anyone_on_course(s32 course) {
+    s32 i;
+
+    for (i = 0; i < RACE_PLAYER_COUNT; i++) {
+        if (gRacePlayers[i].isActive != 0 && player_course(i) == course) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+static void update_scenery(void) {
+    s32 i;
+
+    /* Remove first, to make room. */
+    for (i = 0; i < RACE_COURSE_COUNT; i++) {
+        if (course_has_scenery[i] && !is_anyone_on_course(i)) {
+            remove_scenery(i);
+        }
+    }
+    for (i = 0; i < RACE_COURSE_COUNT; i++) {
+        if (!course_has_scenery[i] && is_anyone_on_course(i)) {
+            add_scenery(i);
+        }
+    }
+}
+
+static void run_scenery_task(CallbackTask* task, s32 course) {
+    if (gate_requested[course]) {
+        gMenuFlowState |= FLOW_OPEN_GATE;
+    }
+    creating_scenery = TRUE;
+    scenery_memory_begin(course);
+    task->header.callback(task);
+    scenery_memory_end();
+    creating_scenery = FALSE;
+
+    /* The gate clears the signal when it opens. */
+    gate_requested[course] = (gMenuFlowState & FLOW_OPEN_GATE) != 0;
+    gMenuFlowState &= ~FLOW_OPEN_GATE;
 }
 
 static void run_task(CallbackTask* task) {
@@ -404,7 +566,11 @@ static void run_task(CallbackTask* task) {
         return;
     }
     enter_course(course);
-    task->header.callback(task);
+    if (task_is_scenery[index]) {
+        run_scenery_task(task, course);
+    } else {
+        task->header.callback(task);
+    }
     leave_course();
 }
 
@@ -415,6 +581,9 @@ RECOMP_PATCH void updateCallbackTasks(void) {
 }
 
 RECOMP_PATCH void updateCallbackTasksWithMinPriority(s32 min_priority) {
+    if (courses_are_active()) {
+        update_scenery();
+    }
     gCurrentCallbackTask = gCallbackTaskActiveListHead;
     while (gCurrentCallbackTask != NULL) {
         gCurrentCallbackTask->header.callbackTimer = 0;
@@ -475,6 +644,7 @@ RECOMP_PATCH void runRenderCallbacks(RenderCallbackNode** queue) {
     s32 is_race_view = courses_are_active() && view < RACE_PLAYER_COUNT;
     s32 view_course;
     u8 matrices_dirty;
+    s16 lap_count;
 
     if (!is_race_view) {
         for (; node != NULL && has_display_list_space(); node = node->next) {
@@ -494,7 +664,13 @@ RECOMP_PATCH void runRenderCallbacks(RenderCallbackNode** queue) {
             /* Objects work out their position in the first view that draws them and reuse it after. */
             matrices_dirty = gRenderMatricesDirty;
             gRenderMatricesDirty = is_first_view_of_course(view, course);
+            lap_count = gRaceLapCount;
+            if (player_stage[view] != LAST_STAGE) {
+                /* Otherwise the sign at the end of every course would say it is the finish. */
+                gRaceLapCount++;
+            }
             node->callback(node->arg);
+            gRaceLapCount = lap_count;
             gRenderMatricesDirty = matrices_dirty;
         }
     }
