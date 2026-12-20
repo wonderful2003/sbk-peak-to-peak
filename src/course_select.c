@@ -8,6 +8,7 @@
 
 #include "course_setup.h"
 #include "modding.h"
+#include "race_results.h"
 
 #include "game/engine/asset_manager.h"
 #include "game/engine/callback_task_scheduler.h"
@@ -418,7 +419,7 @@ RECOMP_PATCH void drawCharacterSelectCourseStatsBadge(CharacterSelectCourseWidge
     }
 }
 
-/* Draws the prizes, or each player's wins. Same as the original, except for Peak to Peak's prizes. */
+/* Draws the prizes, or each player's wins. Same as the original, except for Peak to Peak. */
 RECOMP_PATCH void drawCharacterSelectCoursePlayerStatsPanel(CharacterSelectCourseWidgetActor* panel) {
     s32 row = gRaceCourseIndex.signedValue;
     s16 x = panel->x;
@@ -433,11 +434,15 @@ RECOMP_PATCH void drawCharacterSelectCoursePlayerStatsPanel(CharacterSelectCours
         }
         return;
     }
-    if (is_peak_to_peak_row(row)) {
-        return;
-    }
     draw_frame_sprite(x, y, SPRITE_PRIZES_LEFT, 0);
     draw_frame_sprite(x + 0x30, y, SPRITE_PRIZES_RIGHT, 0);
+    if (is_peak_to_peak_row(row)) {
+        draw_number(x + 0x14, y + 0x2A, race_results_best_score(), 5, FULL_ALPHA);
+        for (i = 0; i < 3; i++) {
+            draw_number(x + 0x28, y + 9 + i * 8, race_results_prize(i), 5, FULL_ALPHA);
+        }
+        return;
+    }
     draw_number(x + 0x14, y + 0x2A, gGameSaveDataBuffer[0].highScores[course_list(gHighestUnlockedCourse)[row] + 1], 5,
                 FULL_ALPHA);
     for (i = 0; i < 3; i++) {

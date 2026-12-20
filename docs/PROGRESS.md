@@ -39,14 +39,15 @@ Output: `build/snowboardkids_long_single_level.nrm`. `RecompModTool` is in the r
 - **Step 7b: choose the courses.** Opening Peak to Peak lets player 1 switch courses on or off and swap them around in the
   picture (`src/course_setup.c`). The choice lasts until the game is closed. Tested in-game.
 - The name banner sits lower, just under the item boxes. Tested in-game.
+- **Step 6: results.** Peak to Peak no longer changes a course's records, cups or unlocks (`src/race_results.c`). The prize is
+  the total for the chosen courses, up to 30,000. The prize record shown is the best since the game was opened. Tested in-game.
 
 ## Next
 
 Each step is built and tested in-game before the next one.
 
-- **Step 6:** keep Peak to Peak results out of the normal course records.
-- **Step 7c:** remember the chosen courses in the save file. `GameSaveData.reserved` has 8 unused bytes that the game
-  already saves.
+- **Step 7c:** remember the chosen courses and the prize record in the save file. `GameSaveData.reserved` has 8
+  unused bytes that the game already saves.
 - Rename the mod to Peak to Peak, then do a full run of all nine courses.
 
 ## Design
@@ -77,7 +78,6 @@ not used. This is the order until the player changes it.
 - US version only: the course locations are for the US ROM.
 - Scenery that reacts to the lap number (the aircraft on Grass Valley and Silver Mountain) only does its first-lap part.
 - In split screen the music follows player 1 only.
-- Records and prizes are saved for the first course, with the time for the whole level (step 6).
 - An item effect still running when its owner changes course can disappear from view early.
 - Sounds from other courses may be heard, because sound only looks at distance.
 
@@ -111,3 +111,5 @@ not used. This is the order until the player changes it.
 | `drawCharacterSelectCoursePlayerStatsPanel` | patch | Draws the prizes, or each player's wins |
 | `drawCharacterSelectCourseNamePopup` | patch | Draws the text about a course |
 | `updateCharacterSelectCourseSubmenu` | hook (before) | Handles the A and B buttons while a course is open |
+| `updateRaceResultsFlow` | hooks (before and after) | Saves the result when a race ends |
+| `initRaceUiPrizePayout` | hooks (before and after) | Works out the prize money |

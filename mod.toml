@@ -5,7 +5,7 @@
 # Unique ID of this mod.
 id = "snowboardkids_long_single_level"
 
-version = "0.7.0"
+version = "0.8.0"
 display_name = "One Long Level"
 
 description = """
