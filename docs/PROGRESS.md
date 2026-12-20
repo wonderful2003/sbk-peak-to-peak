@@ -24,11 +24,13 @@ Output: `build/snowboardkids_long_single_level.nrm`. `RecompModTool` is in the r
   race. Tested on two courses, including quitting and restarting.
 - **Step 3: the lift goes to the next course.** Every racer has their own current course. Racers, items and cameras use
   the right course, and racers on different courses cannot see, hit or block each other. A lap is all nine courses, and
-  the race finishes at the bottom of the last one. Race positions and the progress meter cover the whole lap. Tested in-game.
+  the race finishes at the bottom of the last one. Race positions cover the whole lap. Tested in-game.
 - **Step 4: scenery on every course.** Signs, item boxes, coins, hazards, moving textures and lift gates appear when the
   first racer reaches a course and are removed when the last one leaves. Coming back to a course resets its coins. Tested in-game.
 - **Step 5: fog, music and view distance.** Each view uses the fog and view distance of the course it shows. The music
   follows player 1. It fades out during the lift ride and fades in on the next course (`src/course_music.c`). Tested in-game.
+- **Progress meter fix.** The meter at the side shows the course player 1 is on, instead of squeezing in all nine. Racers
+  ahead on later courses wait at the bottom, and racers behind on earlier ones at the top. Tested in-game.
 
 ## Next
 

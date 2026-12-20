@@ -374,24 +374,43 @@ RECOMP_HOOK("getRacePlayerRankingProgress") void before_progress(s32 player_inde
     }
 }
 
+/*
+ * The meter at the side of the screen shows one course from top to bottom. With one player it shows
+ * their course: racers on later courses wait at the bottom, and racers on earlier ones at the top. In
+ * split screen the players share one meter, so each racer is shown on their own course.
+ */
+static s32 get_meter_progress(s32 player_index, s32 progress, s32 length) {
+    const RacePlayer* player = &gRacePlayers[player_index];
+
+    if (gPlayerCount == 1) {
+        s32 lead = (player->lapDigit - gRacePlayers[0].lapDigit) * LEVEL_LENGTH + player_stage[player_index] -
+                   player_stage[0];
+
+        if (lead != 0) {
+            return lead > 0 ? length : 0;
+        }
+    }
+    /* The game counts the area around the lift as the top of the course. */
+    if (player->mode == PLAYER_MODE_LIFT && player->updateState != LIFT_STATE_EXIT_AT_TOP) {
+        return length;
+    }
+    return progress < 0 ? 0 : progress;
+}
+
 RECOMP_HOOK_RETURN("getRacePlayerRankingProgress") void after_progress(void) {
-    s32 stage;
     s32 first_length;
     s32 length;
-    s32 within_course;
 
     if (!courses_are_active()) {
         return;
     }
-    stage = player_stage[progress_player];
     if (updating_rankings) {
-        *progress_result += stage * STAGE_PROGRESS;
+        *progress_result += player_stage[progress_player] * STAGE_PROGRESS;
     } else {
-        /* The meter divides by the first course's length, so scale the whole level to fit that. */
+        /* The game divides this by the length of the first course, so scale it to match. */
         first_length = gRaceCourseStartEntries[first_course].pathIndex * 8;
         length = gRaceCourseStartEntries[player_course(progress_player)].pathIndex * 8;
-        within_course = *progress_result < 0 ? 0 : *progress_result;
-        *progress_result = (stage * first_length + within_course * first_length / length) / LEVEL_LENGTH;
+        *progress_result = get_meter_progress(progress_player, *progress_result, length) * first_length / length;
     }
     leave_course();
 }
