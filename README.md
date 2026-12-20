@@ -7,6 +7,15 @@ A mod for Snowboard Kids: Recompiled that joins all nine race courses into one l
 - The lift at the bottom of each course takes you to the top of the next one. The race ends at the bottom of the last.
 - The normal courses, and their records, are unchanged.
 
+![Peak to Peak on the course select screen](docs/images/course-select.png)
+
+| | |
+| --- | --- |
+| ![Choosing the courses and their order](docs/images/choose-courses.png) | ![The start of a race on Rookie Mt.](docs/images/race-start.png) |
+| Choose the courses and their order | Start at the top of the first course |
+| ![Riding the lift](docs/images/lift.png) | ![Arriving on Big Snowman](docs/images/next-course.png) |
+| Ride the lift at the bottom | Arrive at the top of the next course |
+
 It needs the US version of the game. The choice of courses resets when the game is closed.
 
 To install, copy the `.nrm` file into the `mods` folder of Snowboard Kids: Recompiled.
