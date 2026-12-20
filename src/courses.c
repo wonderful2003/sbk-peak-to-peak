@@ -6,6 +6,7 @@
  */
 #include "courses.h"
 
+#include "course_select.h"
 #include "long_level.h"
 #include "modding.h"
 #include "recomputils.h"
@@ -85,9 +86,9 @@ void courses_set_current(s32 course_id) {
     initRaceCourseSurfaceData();
 }
 
-static s32 is_normal_race(void) {
-    return gRaceSplitscreenMode == 0 && gTrainingCourseLesson == 0 && gRaceDemoPlaybackEnabled == 0 &&
-           gRaceCourseIndex.signedValue != RACE_COURSE_ANIMAL_LAND;
+static s32 is_peak_to_peak_race(void) {
+    return peak_to_peak_is_selected() && gRaceSplitscreenMode == 0 && gTrainingCourseLesson == 0 &&
+           gRaceDemoPlaybackEnabled == 0;
 }
 
 /* The game's memory transfers and the renderer need addresses that are a multiple of 16. */
@@ -191,7 +192,7 @@ RECOMP_HOOK("loadRaceCourseAssets") void before_load_race_course(void) {
 
 /* The game has just loaded the chosen course. Switch to our copy of it. */
 RECOMP_HOOK_RETURN("loadRaceCourseAssets") void after_load_race_course(void) {
-    active = is_normal_race() && load_all_courses();
+    active = is_peak_to_peak_race() && load_all_courses();
     if (active) {
         courses_set_current(gRaceCourseIndex.signedValue);
         long_level_start();

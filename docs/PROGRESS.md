@@ -31,14 +31,19 @@ Output: `build/snowboardkids_long_single_level.nrm`. `RecompModTool` is in the r
   follows player 1. It fades out during the lift ride and fades in on the next course (`src/course_music.c`). Tested in-game.
 - **Progress meter fix.** The meter at the side shows the course player 1 is on, instead of squeezing in all nine. Racers
   ahead on later courses wait at the bottom, and racers behind on earlier ones at the top. Tested in-game.
+- **Step 7a: Peak to Peak on the course select screen.** It is its own entry under the last course, with a picture made of
+  all nine course pictures (`src/course_select.c`). Normal courses race as they do without the mod. Label
+  letters are cut from the game's own labels. Tested in-game.
+- **Course names.** The name banner from the start of a race also appears when a player arrives on a new course, in their own
+  view (`src/course_banner.c`). Tested in-game.
 
 ## Next
 
 Each step is built and tested in-game before the next one.
 
-6. Decide how records are saved, and whether the level should always start on Rookie Mt.
-7. Course select: add the long level as its own entry on the selection screen, and let the player choose which courses
-   it contains and in what order. Use only art the game already has. Normal courses go back to normal when picked.
+- **Step 7b:** choose which courses Peak to Peak contains and in what order.
+- **Step 6:** keep Peak to Peak results out of the normal course records.
+- Rename the mod to Peak to Peak, then do a full run of all nine courses.
 
 ## Design
 
@@ -55,11 +60,13 @@ Each step is built and tested in-game before the next one.
   must be told to read that memory (`gEXSetRDRAMExtended`).
 - **Scenery:** the game's own setup function is run again for each course in use. Its position buffers come from mod
   memory (`src/scenery_memory.c`). The game allows 100 objects and 76 particles, so the two share unused slots.
+- **Course select entry:** the screen keeps a list of course ids, with room for one more. Peak to Peak is added as id 20,
+  which is swapped for Rookie Mt. plus a "Peak to Peak is on" flag before the race loads.
 - **Same racers throughout:** racers are moved between courses, never recreated, so items, coins and score carry over.
 
 Course order (ids): Rookie Mt. 9, Big Snowman 0, Sunset Rock 1, Night Highway 2, Grass Valley 3, Dizzy Land 4,
 Quicksand Valley 5, Silver Mt. 6, Ninja Land 8, then back to the start. Id 7 (Animal Land) is the trick course and is
-not used. The level starts on the course picked in the menu.
+not used. Peak to Peak starts on Rookie Mt.
 
 ## Known bugs and limits
 
@@ -90,3 +97,12 @@ not used. The level starts on the course picked in the menu.
 | `initRaceCourseSceneTasks` | hooks (before and after) | Creates a course's scenery. The mod also calls it for later courses |
 | `updateCallbackTasks`, `updateCallbackTasksWithMinPriority`, `updateRemainingCallbackTasks` | patch | Run every object each frame |
 | `runRenderCallbacks` | patch | Draws a list of things in the current view |
+| `initCharacterSelectCourseMenuFrom...` (`RaceTypeSelect`, `Race`, `PlayerSelect`) | hook (before) | Open the course select screen |
+| `updateCharacterSelectCourseMenu` | hook (before) | Moves the cursor on that screen |
+| `handleCharacterSelectCourseSelection`, `fadeOutCharacterSelectCourseMenu` | hook (after) | Leave that screen, backwards or to the race |
+| `initCharacterSelectUnlockedCourseList`, `initCharacterSelectCourseListCursor` | hooks (before and after) | Set the row spacing |
+| `initCharacterSelectCourseExitPreviewPanel` | hook (before) | Creates the last picture. The mod adds its own here |
+| `drawCharacterSelectCourseListOptions` | patch | Draws the list of courses |
+| `drawCharacterSelectCourseStatsBadge` | patch | Draws a course's length and difficulty |
+| `drawCharacterSelectCoursePlayerStatsPanel` | patch | Draws the prizes, or each player's wins |
+| `drawCharacterSelectCourseNamePopup` | patch | Draws the text about a course |

@@ -8,6 +8,7 @@
 
 #include "modding.h"
 
+#include "course_banner.h"
 #include "course_music.h"
 #include "courses.h"
 #include "scenery_memory.h"
@@ -253,6 +254,7 @@ RECOMP_HOOK("dispatchRacePlayerMode07CourseObject") void before_lift_update(Race
     player_stage[player->playerIndex] = stage;
     context_courses[context_depth - 1] = player_course(player->playerIndex);
     apply_context();
+    course_banner_show(player->playerIndex);
 
     if (stage != 0) {
         /* Not a full lap yet. A negative lap also stops the game announcing the final lap. */
